@@ -163,6 +163,9 @@ function showResult(file, title, result) {
   seek.value = 0;
 
   segments = result.segments;
+  get("askForm").reset();
+  get("askAnswer").replaceChildren();
+  get("askButton").disabled = false;
   get("recordingTitle").textContent = title;
 
   transcript.replaceChildren();
@@ -336,3 +339,51 @@ get("sample").onclick = () => void run("Loading sample…", async () => {
     },
   });
 });
+
+
+get("askForm").onsubmit = async (event) => {
+  event.preventDefault();
+
+  const question = get("askQuestion").value.trim();
+  const output = get("askAnswer");
+  const button = get("askButton");
+  const recordingSegments = segments;
+
+  if (!question || !recordingSegments.length || button.disabled) return;
+
+  button.disabled = true;
+  output.textContent = "Checking the transcript...";
+
+  try {
+    const response = await fetch("/ask-recording", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        question,
+        segments: recordingSegments.map(({ text }) => ({ text })),
+      }),
+    });
+
+    const result = await response.json().catch(() => null);
+    if (segments !== recordingSegments) return;
+
+    if (!response.ok || !result) {
+      throw new Error(
+        result?.error || `Could not answer the question (HTTP ${response.status}).`
+      );
+    }
+
+    const answer = document.createElement("p");
+    answer.textContent = result.answer;
+    output.replaceChildren(answer);
+
+    for (const id of result.segment_ids) {
+      const segment = recordingSegments[id - 1];
+      if (segment) output.append(cue(segment.start, "Jump to answer at"));
+    }
+  } catch (error) {
+    if (segments === recordingSegments) output.textContent = error.message;
+  } finally {
+    if (segments === recordingSegments) button.disabled = false;
+  }
+};

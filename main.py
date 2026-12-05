@@ -155,3 +155,36 @@ def retry_summary():
         return jsonify({
             "error": "The summary is still unavailable. Try again later."
         }), 503
+
+@app.route("/ask-recording", methods=["POST"])
+def ask_recording():
+    from recording_qa import answer_recording
+
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify({"error": "Send a question and transcript."}), 400
+
+    question = data.get("question")
+    segments = data.get("segments")
+
+    if not isinstance(question, str) or not 1 <= len(question.strip()) <= 400:
+        return jsonify({"error": "Enter a question of up to 400 characters."}), 400
+
+    if not isinstance(segments, list) or not 1 <= len(segments) <= 2000:
+        return jsonify({"error": "Load a transcript before asking a question."}), 400
+
+    for segment in segments:
+        if not isinstance(segment, dict) or not isinstance(segment.get("text"), str):
+            return jsonify({"error": "Invalid transcript segment."}), 400
+
+    if sum(len(segment["text"]) for segment in segments) > 60000:
+        return jsonify({"error": "This transcript is too long for recording Q&A."}), 400
+
+    try:
+        reserve_summary_attempt()
+        return jsonify(answer_recording(question.strip(), segments))
+    except SummaryBudgetReached:
+        return jsonify({"error": "Today's AI limit has been reached."}), 429
+    except Exception:
+        app.logger.exception("Recording question failed")
+        return jsonify({"error": "Could not answer the question right now."}), 503

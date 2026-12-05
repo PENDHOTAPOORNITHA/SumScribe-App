@@ -115,6 +115,19 @@
             <div id="transcription"></div>
           </section>
         </div>
+
+        <section class="ask-panel" aria-labelledby="askHeading">
+          <h3 id="askHeading">Ask this recording</h3>
+          <form id="askForm">
+            <label for="askQuestion">
+              Question
+              <input id="askQuestion" type="text" maxlength="400"
+                     placeholder="When is the checklist due?" required>
+            </label>
+            <button type="submit" class="primary" id="askButton">Ask</button>
+          </form>
+          <div id="askAnswer" role="status"></div>
+        </section>
       </div>
     </section>
   </main>
