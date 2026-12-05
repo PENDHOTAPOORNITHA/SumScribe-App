@@ -8,9 +8,9 @@ SumScribe turns a meeting recording into a searchable transcript, a recap of dec
 
 ## Demo
 
-[![SumScribe workspace](demo/sumscribe-workspace)](https://sumscribe-app.onrender.com/)
+![SumScribe preview](demo/sumscribe-workspace)
 
-*The launch-planning sample in SumScribe. Click the screenshot to open the live app.*
+*The launch-planning sample in SumScribe.*
 
 ## Try it in 30 seconds
 
