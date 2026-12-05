@@ -70,3 +70,62 @@ input::file-selector-button { background: var(--ink); color: var(--bg); border: 
   .timeline { order: 1; flex: 1 0 100%; }
   .speed { margin-left: auto; }
 }
+
+
+/* Responsive recap and action-item editor */
+#results .columns {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 28rem), 1fr));
+  gap: 1.5rem;
+}
+
+#results .columns > section {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+#meetingItems .evidence:has(.action-editor) {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem;
+}
+
+#meetingItems .evidence:has(.action-editor) > .cue {
+  justify-self: start;
+}
+
+#meetingItems form.action-editor {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+}
+
+#meetingItems .action-editor label,
+#meetingItems .action-editor input {
+  width: 100%;
+  min-width: 0;
+}
+
+#meetingItems .action-editor-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+#meetingItems .action-editor-buttons button {
+  flex: 0 0 auto;
+  padding: 0.4rem 0.65rem;
+  white-space: nowrap;
+}
+
+#meetingItems .edit-action {
+  display: block;
+  margin-top: 0.4rem;
+}
+
+#copyRecapStatus {
+  margin-inline-start: 0.5rem;
+}

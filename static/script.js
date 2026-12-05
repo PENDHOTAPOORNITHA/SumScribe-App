@@ -129,31 +129,114 @@ function cue(start, prefix = "Jump to") {
 }
 
 function addSection(title, entries) {
+  const container = get("meetingItems");
   const heading = document.createElement("h4");
   heading.textContent = title;
-  get("meetingItems").append(heading);
+  container.append(heading);
+
   if (!entries.length) {
     const message = document.createElement("p");
     message.textContent = `No ${title.toLowerCase()} found.`;
-    get("meetingItems").append(message);
+    container.append(message);
+    return;
   }
+
   for (const entry of entries) {
     const segment = segments[entry.segment_id - 1];
     const row = document.createElement("div");
     row.className = "evidence";
-    const details = document.createElement("div");
-    details.textContent = entry.text || entry.task;
-    if (entry.task) {
-      const meta = document.createElement("small");
-      meta.textContent = `${entry.owner || "Unassigned"} · ${entry.deadline || "No deadline stated"}`;
-      details.append(meta);
-    }
     if (segment) row.append(cue(segment.start));
+
+    const details = document.createElement("div");
+    if (title === "Action items") {
+      renderActionItem(details, entry);
+    } else {
+      details.textContent = entry.text;
+    }
+
     row.append(details);
-    get("meetingItems").append(row);
+    container.append(row);
   }
 }
 
+function renderActionItem(container, item) {
+  const task = document.createElement("div");
+  task.textContent = item.task;
+
+  const meta = document.createElement("small");
+  meta.textContent = `${item.owner || "Unassigned"} · ${item.deadline || "No deadline stated"}`;
+
+  const edit = document.createElement("button");
+  edit.type = "button";
+  edit.className = "edit-action";
+  edit.textContent = "Edit";
+  edit.setAttribute("aria-label", `Edit action item: ${item.task}`);
+
+  container.replaceChildren(task, meta, edit);
+
+  edit.onclick = () => {
+    const editor = document.createElement("form");
+    editor.className = "action-editor";
+
+    const inputs = {};
+    for (const [key, labelText, maxLength] of [
+      ["task", "Task", 400],
+      ["owner", "Owner", 100],
+      ["deadline", "Deadline", 100],
+    ]) {
+      const label = document.createElement("label");
+      label.textContent = labelText;
+      const input = document.createElement("input");
+      input.type = "text";
+      input.value = item[key] || "";
+      input.maxLength = maxLength;
+      input.required = key === "task";
+      inputs[key] = input;
+      label.append(input);
+      editor.append(label);
+    }
+
+    const save = document.createElement("button");
+    save.type = "submit";
+    save.textContent = "Save";
+
+    const cancel = document.createElement("button");
+    cancel.type = "button";
+    cancel.textContent = "Cancel";
+
+    const closeEditor = () => {
+      renderActionItem(container, item);
+      container.querySelector("button").focus();
+    };
+
+    inputs.task.oninput = () => inputs.task.setCustomValidity("");
+    cancel.onclick = closeEditor;
+
+    editor.onsubmit = (event) => {
+      event.preventDefault();
+      const updatedTask = inputs.task.value.trim();
+
+      if (!updatedTask) {
+        inputs.task.setCustomValidity("Enter an action item.");
+        inputs.task.reportValidity();
+        return;
+      }
+
+      item.task = updatedTask;
+      item.owner = inputs.owner.value.trim() || null;
+      item.deadline = inputs.deadline.value.trim() || null;
+      item.edited = true;
+      closeEditor();
+    };
+
+    const actions = document.createElement("div");
+    actions.className = "action-editor-buttons";
+    actions.append(save, cancel);
+    editor.append(actions);
+    container.replaceChildren(editor);
+    inputs.task.focus();
+  };
+}
 function showResult(file, title, result) {
   player.pause();
   if (audioUrl) URL.revokeObjectURL(audioUrl);
@@ -216,7 +299,12 @@ function renderSummary(title, result) {
   copyStatus.textContent = "";
 
   copyButton.onclick = async () => {
-    const lines = [title, "", result.summary];
+    const lines = [title];
+    const hasEdits = result.recap?.action_items.some((item) => item.edited);
+
+    if (!hasEdits) {
+      lines.push("", result.summary);
+    }
 
     if (result.recap?.decisions.length) {
       lines.push("", "Decisions");
