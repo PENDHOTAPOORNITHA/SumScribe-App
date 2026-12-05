@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SumScribe</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script defer src="{{ url_for('static', filename='script.js') }}"></script>
+</head>
+<body>
+  <main class="shell">
+    <header class="top">
+      <a href="/" class="brand">SumScribe</a>
+      <button type="button" id="sample">Try a sample</button>
+    </header>
+
+    <section class="hero" aria-labelledby="headline">
+      <h1 id="headline">Hear what<br><em>mattered.</em></h1>
+      <svg class="signal" viewBox="0 0 600 160" aria-hidden="true">
+        <path d="M0 99H95 C126 99 129 74 151 78 S169 121 185 99 S201 48 214 55 S237 128 249 112 S255 34 272 38 S287 150 302 139 S306 65 325 67 S334 124 349 117 S362 9 379 19 S395 149 411 136 S424 47 442 53 S457 121 474 113 S483 65 502 72 S524 91 550 91 H600"/>
+      </svg>
+    </section>
+
+    <section class="workspace" aria-labelledby="recordingTitle">
+      <header class="workspace-head">
+        <h2 id="recordingTitle">Your recording</h2>
+        <button
+          type="button"
+          id="toggleUpload"
+          aria-expanded="true"
+          aria-controls="audioForm"
+        >Upload recording</button>
+      </header>
+
+      <form id="audioForm" enctype="multipart/form-data">
+        <label>
+          Audio file
+          <input
+            type="file"
+            id="audioFile"
+            name="audio"
+            accept="audio/*,.m4a,.mp3,.wav,.ogg,.flac"
+            required
+          >
+        </label>
+
+        <label>
+          Recording type
+          <select id="audioMode" name="mode">
+            <option value="meeting">Meeting</option>
+            <option value="general">General audio</option>
+          </select>
+        </label>
+
+        <button type="submit" class="primary" id="processBtn">
+          Process recording
+        </button>
+      </form>
+
+      <p id="status" role="status"></p>
+
+      <div id="results" hidden>
+        <div class="player">
+          <audio id="audioPlayer" preload="metadata"></audio>
+          <button type="button" id="play" class="play" aria-label="Play">▶</button>
+          <span id="time">0:00 / 0:00</span>
+
+          <div class="timeline">
+            <canvas id="wave" aria-hidden="true"></canvas>
+            <input
+              id="seek"
+              type="range"
+              min="0"
+              max="0"
+              step="0.01"
+              value="0"
+              aria-label="Seek recording"
+              disabled
+            >
+          </div>
+
+          <label class="speed">
+            <span class="sr-only">Playback speed</span>
+            <select id="rate">
+              <option value="1">1×</option>
+              <option value="1.25">1.25×</option>
+              <option value="1.5">1.5×</option>
+              <option value="2">2×</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="columns">
+          <section aria-labelledby="recapHeading">
+            <h3 id="recapHeading">Meeting recap</h3>
+            <p id="summary"></p>
+            <div id="meetingItems"></div>
+
+            <button type="button" id="copyRecap" hidden>Copy recap</button>
+            <span id="copyRecapStatus" role="status"></span>
+
+            <button type="button" id="retrySummary" hidden>Retry recap</button>
+            <p id="retrySummaryStatus" role="status"></p>
+          </section>
+
+          <section aria-labelledby="transcriptHeading">
+            <h3 id="transcriptHeading">Transcript</h3>
+            <label class="sr-only" for="transcriptSearch">Search transcript</label>
+            <input
+              id="transcriptSearch"
+              type="search"
+              placeholder="Search transcript"
+            >
+            <p id="searchStatus" role="status"></p>
+            <div id="transcription"></div>
+          </section>
+        </div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
