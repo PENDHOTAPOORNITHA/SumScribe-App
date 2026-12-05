@@ -4,7 +4,13 @@
 
 SumScribe turns a meeting recording into a searchable transcript, a recap of decisions and action items, and answers you can verify by jumping straight to the audio.
 
-**[Try the live demo](https://sumscribe-app.onrender.com/)** · [Architecture](#architecture) ·
+**[Try the live demo](https://sumscribe-app.onrender.com/)** · [Architecture](#architecture) · [Run locally](#run-locally)
+
+## Demo
+
+[![SumScribe workspace](demo/sumscribe-workspace)](https://sumscribe-app.onrender.com/)
+
+*The launch-planning sample in SumScribe. Click the screenshot to open the live app.*
 
 ## Try it in 30 seconds
 
