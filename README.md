@@ -1,42 +1,60 @@
 # SumScribe
 
-**Turn meeting recordings into notes you can verify.**
+### Hear what mattered.
 
-SumScribe transcribes audio, extracts meeting decisions and action items, and links them to the moments they were discussed. Ask a question about the recording and jump from the answer to its source in the audio.
+SumScribe turns a meeting recording into a searchable transcript, a recap of decisions and action items, and answers you can verify by jumping straight to the audio.
 
-**[Open the live demo](https://sumscribe-app.onrender.com/)**
+**[Try the live demo](https://sumscribe-app.onrender.com/)** · [Architecture](#architecture) ·
 
-## Try it in under a minute
+## Try it in 30 seconds
 
-1. Click **Try a sample** to load the built-in launch-planning meeting.
-2. Click the timestamp next to the checklist action item to hear the source.
-3. Under **Ask this recording**, ask **“When is the revised checklist due?”**
-4. The answer should be **Friday**, with a timestamp around **0:03**.
+1. Open the live demo and click **Try a sample**.
+2. Under **Ask this recording**, ask **“When is the revised checklist due?”**
+3. The answer should be **Friday**. Click **0:03** to hear where it was said.
 
-The built-in recording and recap load without an API call. Asking a question uses the shared AI budget. You can also upload your own recording in **Meeting** or **General audio** mode.
+You can also edit the checklist owner or deadline, then click **Copy recap** to share the corrected notes.
 
-## Features
+## What you can do
 
-| Feature | What you can do |
+| Feature | What it does |
 | --- | --- |
-| **Meeting recap** | Review decisions and action items, including owners and deadlines where the recording states them. |
-| **General audio** | Summarize voice notes, lectures, or other recordings. |
-| **Search and playback** | Search the transcript, click a timestamp to seek, and follow playback on the waveform. |
-| **Recording Q&A** | Ask questions grounded in the transcript and jump to the segments that support the answer. |
-| **Editable action items** | Correct an item, owner, or deadline before copying the recap. Corrections apply to the current session and preserve the source timestamp. |
-| **Transcript fallback** | Keep the transcript and player available when Gemini is unavailable. Retry the recap from the existing transcript. |
+| **Meeting recap** | Extracts decisions and action items, including owners and deadlines when they’re stated. |
+| **General audio summary** | Summarizes lectures, voice notes, or other recordings. |
+| **Search and playback** | Finds words in the transcript and jumps to the corresponding audio. |
+| **Ask this recording** | Answers questions using the transcript and links to supporting timestamps. |
+| **Edit and share** | Lets you correct action items before copying the recap. Edits apply to the current session. |
+| **Transcript fallback** | Keeps the transcript and player available if recap generation fails. You can retry without uploading the recording again. |
 
-## How it works
+## Architecture
 
-1. **Flask and Whisper Tiny** process the upload and return timestamped transcript segments. FFmpeg handles audio decoding for transcription.
-2. **Gemini** receives transcript text and generates a recap or answers a question. Meeting notes and answers cite segment IDs. The interface uses those IDs to find the corresponding audio timestamps.
-3. **JavaScript and the Web Audio API** handle waveform rendering, playback, transcript search, and action-item edits. A **SQLite** counter tracks the app's shared daily budget for summaries, retries, and questions.
+```mermaid
+flowchart TD
+    Browser["Browser: audio player, recap, and transcript"]
+    Flask["Flask API"]
+    Whisper["Whisper Tiny + FFmpeg"]
+    Gemini["Gemini Flash-Lite"]
+    Budget["SQLite daily usage counter"]
 
-The app uses temporary server storage for transcription and clears the uploaded file after processing. Transcription runs on the server and the transcript is sent to Gemini for AI features. The public demo has a 25 MiB request limit and shares its AI budget across visitors.
+    Browser -->|"Upload audio or ask a question"| Flask
+    Flask -->|"Send uploaded audio"| Whisper
+    Whisper -->|"Return text with timestamps"| Flask
+    Flask -->|"Check shared AI budget"| Budget
+    Flask -->|"Send numbered transcript segments"| Gemini
+    Gemini -->|"Return notes or answers with segment IDs"| Flask
+    Flask -->|"Display transcript and AI results"| Browser
+```
+
+**How a timestamp becomes clickable.** Whisper breaks the transcript into timed segments. Gemini cites the relevant segment IDs when it extracts a meeting decision or answers a question. The browser looks up each cited segment’s start time and uses it to seek the audio.
+
+**What happens during a retry.** Questions and recap retries reuse the existing transcript, so they skip audio processing. If Gemini is unavailable, you can still play the recording and search the transcript.
+
+**Where the data goes.** Flask transcribes uploaded audio on the server and removes the temporary file after processing. Gemini receives transcript text for summaries and Q&A. The browser handles the waveform, playback, search, and action-item edits.
 
 ## Run locally
 
-**Requirements:** Python 3.10, FFmpeg on your PATH, and a Gemini API key for summaries and Q&A.
+You’ll need **Python 3.10**, **FFmpeg on your PATH**, and a **Gemini API key** for summaries and Q&A.
+
+In PowerShell:
 
 ```powershell
 git clone https://github.com/PENDHOTAPOORNITHA/SumScribe-App.git
@@ -51,17 +69,15 @@ $env:GEMINI_MODEL = "gemini-3.5-flash-lite"
 .\.venv\Scripts\python.exe -m flask --app main run --port 5000
 ```
 
-Open [localhost:5000](http://127.0.0.1:5000/). The first launch downloads the Whisper Tiny model if it isn't already cached.
+Open [localhost:5000](http://127.0.0.1:5000/). The first launch downloads Whisper Tiny if the model isn’t already cached.
 
-## Configuration
+## Configuration and deployment
 
-| Variable | Purpose |
+| Environment variable | Purpose |
 | --- | --- |
-| `GEMINI_API_KEY` | API key used by the server for Gemini requests. |
-| `GEMINI_MODEL` | Model used for recaps, general summaries, and Q&A. The live demo uses `gemini-3.5-flash-lite`. |
-| `SUMSCRIBE_DAILY_LIMIT` | App-wide daily cap on Gemini attempts. The code defaults to `20` and resets its counter at midnight UTC. |
-| `SUMSCRIBE_BUDGET_DB` | SQLite file path for the shared usage counter. Defaults to `instance/budget.sqlite3`. |
+| `GEMINI_API_KEY` | Server-side credential for Gemini requests. |
+| `GEMINI_MODEL` | Model used for summaries, recaps, and Q&A. The live app uses `gemini-3.5-flash-lite`. |
+| `SUMSCRIBE_DAILY_LIMIT` | Shared daily cap for summaries, retries, and questions. Defaults to `20` in the code. |
+| `SUMSCRIBE_BUDGET_DB` | Path to the SQLite usage counter. Defaults to `instance/budget.sqlite3`. |
 
-## Deployment
-
-The live demo runs on **Render** using the included **Dockerfile**. The image installs FFmpeg and CPU PyTorch, caches Whisper Tiny during the build, and serves Flask through Gunicorn. For a self-hosted deployment where the daily counter must survive restarts, set `SUMSCRIBE_BUDGET_DB` to a path on persistent storage.
+The live app runs on **Render** using the included [Dockerfile](Dockerfile). The image installs FFmpeg and CPU PyTorch, caches Whisper Tiny, and starts Flask with Gunicorn. Use a persistent database path if the daily usage counter needs to survive restarts. The app accepts upload requests up to **25 MiB**.
