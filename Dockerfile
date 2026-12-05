@@ -11,7 +11,9 @@ RUN apt-get update \
 
 COPY requirements.txt .
 
-RUN python -m pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/cpu \
+RUN python -m pip install --no-cache-dir --upgrade pip \
+    && python -m pip install --no-cache-dir --only-binary=:all: "typing-extensions>=4.10" \
+    && python -m pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/cpu \
     && python -m pip install --no-cache-dir -r requirements.txt
 
 RUN python -c "import whisper; whisper.load_model('tiny', device='cpu')"
